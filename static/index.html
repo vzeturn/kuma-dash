@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>IT Infrastructure Monitoring</title>
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header>
+  <div class="brand"><img id="logo" alt="" hidden><div><span id="org"></span><h1>IT Infrastructure Monitoring</h1></div></div>
+  <div class="meta"><span id="clock">Loading…</span><span id="who"></span></div>
+</header>
+<div id="shell">
+<nav aria-label="Main">
+  <button data-tab="dash" class="on">Overview</button>
+  <button data-tab="overview">Inventory</button>
+  <button data-tab="incidents">Incidents <span id="count"></span></button>
+  <button data-tab="manage" id="manage-tab" hidden>Devices &amp; alerts</button>
+  <button data-tab="report">SLA &amp; reports</button>
+  <button data-tab="settings" id="settings-tab" hidden>Settings</button>
+  <button data-tab="audit" id="audit-tab" hidden>Audit log</button>
+  <span class="spacer"></span>
+  <button id="tv-start">TV mode</button>
+  <button id="full">Full screen</button>
+  <button id="theme">Light / dark</button>
+</nav>
+<div id="content">
+<div id="tvbar" hidden><div id="tvtabs"></div><div id="tvtime"></div><div id="tvprogress"></div></div>
+<div id="banner" role="alert" hidden></div>
+<main>
+  <section id="dash">
+    <div class="toolbar"><div id="health"></div><span class="spacer"></span>
+      <label>Time range <select id="range"><option value="1">Last 1 hour</option><option value="24" selected>Last 24 hours</option><option value="168">Last 7 days</option></select></label></div>
+    <div id="snow-error" class="late"></div>
+    <div class="grid">
+      <div class="panel c12 strip" id="p-kpis"><div id="kpis"></div></div>
+      <div class="panel c12" id="p-problems"><h2>Active problems <small>Live</small></h2><div class="body"><div id="problems"></div></div></div>
+      <div class="panel c3" id="p-status"><h2>Device status <small>Live</small></h2><div class="body"><div class="chart" id="c-status"></div></div></div>
+      <div class="panel c3" id="p-rings"><h2>Availability by area <small class="tf"></small></h2><div class="body"><div class="chart" id="c-rings"></div></div></div>
+      <div class="panel c3" id="p-opened"><h2>Incidents opened per hour <small>Last 24 h</small></h2><div class="body"><div class="chart" id="c-opened"></div></div></div>
+      <div class="panel c3" id="p-bytype"><h2>Downtime by device type <small class="tf"></small></h2><div class="body"><div id="c-bytype"></div></div></div>
+      <div class="panel c6" id="p-matrix"><h2>Health by building and zone <small>Live</small></h2><div class="body"><div id="matrix"></div></div></div>
+      <div class="panel c6" id="p-feed"><h2>Recent activity <small>Last 24 h</small></h2><div class="body"><div id="feed"></div></div></div>
+      <div class="panel c6" id="p-types"><h2>Availability by device type<small class="tf"></small></h2><div class="body"><div id="types"></div></div></div>
+      <div class="panel c3" id="p-down"><h2>Devices down<small class="tf"></small></h2><div class="body"><div class="chart" id="c-down"></div></div></div>
+      <div class="panel c3" id="p-ping"><h2>Latency by zone (ms)<small class="tf"></small></h2><div class="body"><div class="chart" id="c-ping"></div></div></div>
+      <div class="panel c12" id="p-map"><h2>Network topology <small id="map-scope"></small><button class="btn ghost" id="expand">Show all devices</button></h2><div class="body"><div class="legend"><span class="key k-up">Up</span><span class="key k-root">Down: likely root cause</span><span class="key k-hit">Down: behind a failed uplink</span><span class="key k-warn">Pending</span><span class="key k-mnt">Maintenance</span><span class="spacer"></span><span id="topo-source"></span></div>
+        <div id="diagram"></div></div></div>
+      <div class="panel c12" id="p-site"><h2>Site breakdown <small>Live</small></h2><div class="body"><div id="site"></div></div></div>
+      <div class="panel c12 strip" id="p-rel"><div id="rel"></div></div>
+      <div class="panel c12" id="p-heat"><h2>Downtime heat map by building and zone <small class="tf"></small></h2><div class="body"><div class="chart" id="c-heat"></div></div></div>
+      <div class="panel c6" id="p-slow"><h2>Highest latency devices <small class="tf"></small></h2><div class="body"><div id="slow"></div></div></div>
+      <div class="panel c6" id="p-rely"><h2>Device reliability: lowest availability first <small class="tf"></small></h2><div class="body"><div id="rely"></div></div></div>
+      <div class="panel c6" id="p-offenders"><h2>Top devices by downtime<small class="tf"></small></h2><div class="body"><div id="offenders"></div></div></div>
+      <div class="panel c6" id="p-sla"><h2>Response performance by severity <small>Open and resolved in last 24 h</small></h2><div class="body"><div id="sla"></div></div></div>
+      <div class="panel c12" id="p-state"><h2>State timeline: devices with downtime<small class="tf"></small></h2><div class="body"><div class="chart" id="c-state"></div></div></div>
+      <div class="panel c12" id="p-open"><h2>Open incidents <small>Live</small></h2><div class="body"><div id="top"></div></div></div>
+      <div class="panel c12" id="p-resolved"><h2>Resolved incidents <small>Last 24 h</small></h2><div class="body"><div id="done"></div></div></div>
+    </div>
+  </section>
+  <section id="overview" hidden>
+    <h2>Devices by location</h2>
+    <div class="tools">
+      <select id="f-building" aria-label="Building"></select>
+      <select id="f-zone" aria-label="Zone"></select>
+      <select id="f-type" aria-label="Device type"></select>
+      <input id="f-text" placeholder="Search by name">
+    </div>
+    <p class="note" id="naming"></p>
+    <div id="devices"></div>
+  </section>
+  <section id="incidents" hidden><div class="card" id="list"></div></section>
+  <section id="manage" hidden>
+    <p id="m-err" class="late"></p>
+    <div class="tools">
+      <input id="m-text" placeholder="Search by name or address">
+      <button class="btn admin" id="m-add">Add device</button>
+      <button class="btn ghost admin" id="m-import">Import CSV</button>
+      <button class="btn ghost" id="m-plan">Schedule maintenance</button>
+      <button class="btn ghost admin" id="m-alert">Add alert channel</button>
+      <input type="file" id="csv-file" accept=".csv,text/csv" hidden>
+    </div>
+    <div class="panel"><h2>Monitored devices</h2><div id="m-devices"></div></div>
+    <div class="panel"><h2>Maintenance</h2><div id="m-maintenance"></div></div>
+    <div class="panel"><h2>Alert channels</h2><div id="m-alerts"></div></div>
+  </section>
+  <section id="report" hidden>
+    <div class="tools">
+      <label>Month <input type="month" id="month"></label>
+      <a id="csv-dev" class="btn">Download device CSV</a>
+      <a id="csv-inc" class="btn">Download incident CSV</a>
+    </div>
+    <div class="kpis" id="rkpis"></div>
+    <div class="card" id="rtable"></div>
+    <p class="note" id="rnote"></p>
+  </section>
+  <section id="settings" hidden>
+    <div class="grid">
+      <form class="panel c6 set" id="set-general"><h2>General</h2>
+        <label>Organisation<input name="org" required maxlength="60"></label>
+        <label>Time zone for reports (hours from UTC)<input name="tz" type="number" min="-12" max="14" required></label>
+        <label>Availability target (%)<input name="target" type="number" min="50" max="99.999" step="0.001" required></label>
+        <label>Logo for dark backgrounds (SVG or PNG)<input type="file" id="logo-file" accept=".svg,.png"></label>
+        <p class="err"></p>
+        <div class="tools"><button type="button" class="btn ghost" id="logo-clear">Remove logo</button><button class="btn">Save</button></div>
+      </form>
+      <form class="panel c6 set" id="set-sla"><h2>SLA targets <small>24 x 7</small></h2><div id="sla-rows"></div><p class="err"></p><div class="tools"><button class="btn">Save</button></div></form>
+      <div class="panel c6 set" id="set-users"><h2>Users</h2><div id="user-list"></div><p class="err"></p><div class="tools"><button type="button" class="btn" id="user-add">Add user</button></div></div>
+      <form class="panel c6 set" id="set-snow"><h2>ServiceNow</h2>
+        <label>Address (empty = off)<input name="url" type="url" placeholder="https://yourcompanydev.service-now.com"></label>
+        <label>Sign-in<select name="method"><option value="oauth">OAuth client credentials</option><option value="basic">Integration user</option></select></label>
+        <label>Client ID or user name<input name="account" autocomplete="off"></label>
+        <label>Client secret or password<input name="secret" type="password" autocomplete="new-password"></label>
+        <label>Assignment group<input name="group"></label>
+        <label>Caller<input name="caller"></label>
+        <p class="checks">Create tickets automatically for:
+          <label class="check"><input type="checkbox" name="auto" value="P1"> P1</label><label class="check"><input type="checkbox" name="auto" value="P2"> P2</label>
+          <label class="check"><input type="checkbox" name="auto" value="P3"> P3</label><label class="check"><input type="checkbox" name="auto" value="P4"> P4</label></p>
+        <label>After being down for (seconds)<input name="after" type="number" min="0" max="86400" required></label>
+        <label class="check"><input type="checkbox" name="resolve"> Resolve the ticket when the device recovers</label>
+        <label>Close code<input name="close"></label>
+        <p class="err"></p>
+        <div class="tools"><button type="button" class="btn ghost" id="snow-test">Test connection</button><button class="btn">Save</button></div>
+      </form>
+      <div class="panel c12 set" id="set-cable"><h2>Cabling <small>Used by the network map and to find root causes</small></h2><div id="cable-rows"></div><p class="err"></p>
+        <div class="tools"><input type="file" id="cable-file" accept=".csv" hidden><button type="button" class="btn ghost" id="cable-import">Import CSV</button><button type="button" class="btn" id="cable-save">Save</button></div></div>
+    </div>
+  </section>
+  <section id="audit" hidden><div class="card" id="alog"></div></section>
+</main>
+<footer>Internal use only</footer>
+</div>
+</div>
+<dialog id="dlg">
+  <form method="dialog">
+    <h3 id="dlg-title"></h3>
+    <label>Owner<input id="owner" maxlength="100"></label>
+    <label>ITSM ticket<input id="ticket" maxlength="60" placeholder="INC0012345"></label>
+    <label>Note<textarea id="note" maxlength="500" rows="3"></textarea></label>
+    <fieldset id="snow-box" hidden>
+      <legend>ServiceNow</legend>
+      <p id="snow-info"></p>
+      <label id="snow-text-label">Work note / resolution note<textarea id="snow-text" maxlength="2000" rows="3"></textarea></label>
+      <div class="tools">
+        <button type="button" class="btn" data-snow="create">Create ticket</button>
+        <button type="button" class="btn" data-snow="note">Add work note</button>
+        <button type="button" class="btn" data-snow="resolve">Resolve ticket</button>
+      </div>
+    </fieldset>
+    <p id="dlg-err"></p>
+    <div class="tools"><button value="cancel" class="btn ghost">Close</button><button type="button" id="save" class="btn">Acknowledge / Save</button></div>
+  </form>
+</dialog>
+<script src="map.js"></script>
+<script src="charts.js"></script>
+<dialog id="user-dlg">
+  <form id="user-form">
+    <h3 id="user-title"></h3>
+    <label>User name<input name="name" required maxlength="64" autocomplete="off"></label>
+    <label>Role<select name="role"><option value="viewer">Viewer: see only (TV)</option><option value="operator">Operator: handle incidents, pause, maintenance</option><option value="admin">Admin: everything</option></select></label>
+    <label>Password<input name="password" type="password" minlength="12" autocomplete="new-password"></label>
+    <small id="user-hint"></small>
+    <p class="err"></p>
+    <div class="tools"><button type="button" class="btn ghost" data-close>Cancel</button><button class="btn">Save</button></div>
+  </form>
+</dialog>
+<dialog id="dev-dlg" class="m-dlg">
+  <form id="dev-form">
+    <h3 id="dev-title"></h3>
+    <label>Name<input name="name" required maxlength="100" placeholder="B1-SF-LINE03-AP-01" autocomplete="off"></label>
+    <small id="dev-hint"></small>
+    <label>Check<select name="kind"></select></label>
+    <label id="dev-address">Address<input name="address" maxlength="500" autocomplete="off"></label>
+    <label id="dev-port">TCP port<input name="port" type="number" min="1" max="65535"></label>
+    <label>Check every (seconds)<input name="interval" type="number" min="20" max="86400" value="60" required></label>
+    <label>Failed retries before Down<input name="retries" type="number" min="0" max="20" value="2" required></label>
+    <p class="err"></p>
+    <div class="tools"><button type="button" class="btn ghost" data-close>Cancel</button><button class="btn">Save</button></div>
+  </form>
+</dialog>
+<dialog id="csv-dlg" class="m-dlg wide">
+  <h3>Import devices</h3>
+  <div id="csv-preview"></div>
+  <p class="err"></p>
+  <div class="tools"><button type="button" class="btn ghost" data-close>Cancel</button><button type="button" class="btn" id="csv-go"></button></div>
+</dialog>
+<dialog id="mnt-dlg" class="m-dlg">
+  <form id="mnt-form">
+    <h3>Schedule maintenance</h3>
+    <label>Title<input name="title" required maxlength="100"></label>
+    <label>From<input name="from" type="datetime-local" required></label>
+    <label>To<input name="to" type="datetime-local" required></label>
+    <label>Devices (Ctrl or Shift for several)<select name="devices" multiple size="10" required></select></label>
+    <p class="err"></p>
+    <div class="tools"><button type="button" class="btn ghost" data-close>Cancel</button><button class="btn">Schedule</button></div>
+  </form>
+</dialog>
+<dialog id="alert-dlg" class="m-dlg">
+  <form id="alert-form">
+    <h3>Add alert channel</h3>
+    <label>Name<input name="name" required maxlength="100"></label>
+    <label>Type<select name="type"><option value="smtp">E-mail (SMTP)</option><option value="teams">Microsoft Teams</option><option value="telegram">Telegram</option><option value="webhook">Webhook</option></select></label>
+    <div data-kind="smtp">
+      <label>SMTP server<input name="smtpHost" required></label>
+      <label>Port<input name="smtpPort" type="number" value="25" min="1" max="65535" required></label>
+      <label>Security<select name="smtpSecure"><option value="false">None / STARTTLS</option><option value="true">TLS</option></select></label>
+      <label>From<input name="smtpFrom" type="email" required></label>
+      <label>To (comma separated)<input name="smtpTo" required></label>
+      <label>User name (optional)<input name="smtpUsername" autocomplete="off"></label>
+      <label>Password (optional)<input name="smtpPassword" type="password" autocomplete="new-password"></label>
+    </div>
+    <div data-kind="teams"><label>Teams webhook address<input name="webhookUrl" type="url" required></label></div>
+    <div data-kind="telegram"><label>Bot token<input name="telegramBotToken" type="password" autocomplete="new-password" required></label><label>Chat ID<input name="telegramChatID" required></label></div>
+    <div data-kind="webhook"><label>Address (receives a JSON POST)<input name="webhookURL" type="url" required></label></div>
+    <label class="check"><input type="checkbox" name="applyExisting" checked> Use for all current devices</label>
+    <label class="check"><input type="checkbox" name="isDefault" checked> Use for new devices</label>
+    <p class="err"></p>
+    <div class="tools"><button type="button" class="btn ghost" data-close>Cancel</button><button class="btn">Save</button></div>
+  </form>
+</dialog>
+<script src="tv.js"></script>
+<script src="app.js"></script>
+<script src="manage.js"></script>
+<script src="settings.js"></script>
+</body>
+</html>

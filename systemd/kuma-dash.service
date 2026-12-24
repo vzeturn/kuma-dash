@@ -1,0 +1,20 @@
+[Unit]
+Description=kuma-dash
+After=network-online.target uptime-kuma.service
+Wants=network-online.target
+
+[Service]
+LoadCredential=env:/etc/kuma-dash.env
+Environment=DB_PATH=/var/lib/kuma-dash/kuma-dash.db
+ExecStart=/usr/local/bin/kuma-dash --config %d/env
+Restart=always
+RestartSec=10
+DynamicUser=yes
+StateDirectory=kuma-dash
+UMask=0077
+ProtectHome=yes
+PrivateDevices=yes
+CapabilityBoundingSet=
+
+[Install]
+WantedBy=multi-user.target

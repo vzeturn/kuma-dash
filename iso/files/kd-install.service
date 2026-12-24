@@ -1,0 +1,15 @@
+[Unit]
+Description=IT Monitoring installer
+After=sysinit.target systemd-udev-settle.service
+Wants=systemd-udev-settle.service
+ConditionPathExists=/run/kd/system
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/kd-install
+StandardInput=tty-force
+StandardOutput=tty
+StandardError=tty
+TTYPath=/dev/console
+TTYReset=yes
+TimeoutStartSec=infinity

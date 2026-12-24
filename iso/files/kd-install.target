@@ -1,0 +1,5 @@
+[Unit]
+Description=IT Monitoring installer
+Requires=sysinit.target kd-install.service
+After=sysinit.target
+AllowIsolate=yes

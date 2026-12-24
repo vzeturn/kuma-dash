@@ -1,0 +1,110 @@
+#!/bin/bash
+# Installs the system from the ISO on this machine's disk. Asks for the network, and for the disk only if it is not obvious.
+set -euo pipefail
+export TERM=${TERM:-linux}
+dmesg -n 1
+stop() {
+  echo; echo "INSTALLATION STOPPED: $*"; echo "Type 'reboot -f' or 'poweroff -f'."
+  trap - ERR; exec /bin/bash
+}
+trap 'stop "unexpected error in line $LINENO"' ERR
+random() { head -c 512 /dev/urandom | base64 | tr -dc 'A-HJ-NP-Za-km-z2-9' | cut -c "1-$1" | head -n 1; } # no look-alikes
+
+clear
+echo "=== IT Monitoring: installation ==="; echo
+medium=$(findmnt -no SOURCE /run/kd/iso)
+disks=()
+while read -r name type ro size; do
+  [ "$type" = disk ] && [ "$ro" = 0 ] && [ "$size" -ge 8000000000 ] || continue
+  case $medium in "/dev/$name"*) continue ;; esac
+  disks+=("$name")
+done < <(lsblk -bdno NAME,TYPE,RO,SIZE)
+[ ${#disks[@]} -gt 0 ] || stop "no writable disk of at least 8 GB was found"
+
+disk=${disks[0]}
+if [ ${#disks[@]} -gt 1 ] || [ -n "$(wipefs -n "/dev/$disk")" ] || [ "$(lsblk -no NAME "/dev/$disk" | wc -l)" -gt 1 ]; then
+  echo "This machine has more than one disk, or its disk is not empty:"; echo
+  lsblk -o NAME,SIZE,FSTYPE,LABEL,MODEL $(printf '/dev/%s ' "${disks[@]}"); echo
+  if [ ${#disks[@]} -gt 1 ]; then
+    read -rp "Install on which disk (${disks[*]})? " disk
+    [[ " ${disks[*]} " == *" $disk "* ]] || stop "'$disk' is not in the list"
+  fi
+  read -rp "EVERYTHING on $disk will be deleted. Type ERASE to continue: " answer
+  [ "$answer" = ERASE ] || stop "not confirmed, nothing was changed"
+fi
+disk=/dev/$disk
+
+echo
+kd-network ask /run/kd-answers
+echo
+echo "Checking the installation medium..."
+(cd /run/kd/iso/live && sha256sum --quiet -c system.squashfs.sha256) || stop "the ISO is damaged; copy it again"
+
+echo "Preparing $disk..."
+wipefs -qaf "$disk"
+sfdisk -q "$disk" <<'PARTS'
+label: gpt
+size=1MiB, type=21686148-6449-6E6F-744E-656564454649
+size=512MiB, type=uefi
+type=linux
+PARTS
+udevadm settle
+case $disk in *[0-9]) p=${disk}p ;; *) p=$disk ;; esac
+mkfs.vfat -F 32 "${p}2" >/dev/null
+mkfs.ext4 -qF -L system "${p}3"
+t=/mnt; mount "${p}3" $t
+
+echo "Copying the system (a few minutes)..."
+cp -a /run/kd/system/. $t/
+mkdir -p $t/boot/efi; mount "${p}2" $t/boot/efi
+cat > $t/etc/fstab <<TAB
+UUID=$(blkid -s UUID -o value "${p}3") / ext4 defaults,errors=remount-ro 0 1
+UUID=$(blkid -s UUID -o value "${p}2") /boot/efi vfat umask=0077 0 1
+TAB
+for m in dev proc sys; do mount --rbind --make-rslave /$m $t/$m; done
+
+echo "Creating accounts, keys and certificate..."
+os=$(random 14); admin=$(random 20); tv=$(random 20)
+chroot $t useradd -m -s /bin/bash -G sudo,adm,systemd-journal itadmin
+echo "itadmin:$os" | chroot $t chpasswd
+chroot $t chage -d 0 itadmin
+chroot $t ssh-keygen -A >/dev/null
+kd-network apply /run/kd-answers $t
+. /run/kd-answers
+(umask 077; cat > $t/etc/kuma-dash.env <<CONFIG
+KUMA_URL=http://127.0.0.1:3001
+KUMA_USER=kuma-dash
+KUMA_PASSWORD=$(random 24)
+BIND=127.0.0.1:8080
+DASH_USERS=admin:$admin:admin,tv:$tv:viewer
+# More settings: see /usr/local/share/doc/kuma-dash/README.md
+CONFIG
+)
+
+echo "Installing the boot loader..."
+# For both BIOS and UEFI, so the disk also starts if the VM's firmware type is changed later.
+chroot $t grub-install --target=i386-pc "$disk" 2>/dev/null
+chroot $t grub-install --target=x86_64-efi --uefi-secure-boot --efi-directory=/boot/efi --bootloader-id=ubuntu --no-nvram 2>/dev/null
+mkdir -p $t/boot/efi/EFI/BOOT
+cp $t/boot/efi/EFI/ubuntu/shimx64.efi $t/boot/efi/EFI/BOOT/BOOTX64.EFI
+cp $t/boot/efi/EFI/ubuntu/{grubx64,mmx64}.efi $t/boot/efi/EFI/BOOT/
+chroot $t update-grub 2>/dev/null
+sync
+umount -R $t
+
+clear
+cat <<DONE
+=== Installation finished ===
+
+Write these down now. They are not shown again.
+
+  Dashboard   admin     $admin
+  TV          tv        $tv
+  Linux       itadmin   $os     (must be changed at first sign-in)
+
+Address:  $([ -n "$address" ] && echo "https://${address%/*}" || echo "from DHCP, shown on the screen after the restart")
+To change the network later: sign in as itadmin and run  sudo kd-network
+
+DONE
+read -rp "Remove the ISO from the machine, then press Enter to restart. "
+systemctl reboot --force

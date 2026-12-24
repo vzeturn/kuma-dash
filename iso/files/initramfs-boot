@@ -1,0 +1,23 @@
+# initramfs-tools boot script, used only with boot=kdinstall: run the system from the ISO, changes kept in memory.
+mountroot() {
+	mkdir -p /run/kd/iso /run/kd/system /run/kd/rw
+	for m in iso9660 squashfs overlay loop sr_mod; do modprobe -q "$m"; done
+	i=0
+	while [ $i -lt 60 ]; do
+		for dev in /dev/sr* /dev/sd* /dev/vd* /dev/nvme*n*; do
+			[ -b "$dev" ] || continue
+			mount -t iso9660 -o ro "$dev" /run/kd/iso 2>/dev/null || continue
+			[ -f /run/kd/iso/live/system.squashfs ] && break 2
+			umount /run/kd/iso
+		done
+		sleep 1
+		i=$((i + 1))
+	done
+	[ -f /run/kd/iso/live/system.squashfs ] || panic "The installation medium was not found"
+	loop=$(losetup -f)
+	losetup "$loop" /run/kd/iso/live/system.squashfs || panic "Cannot read the installation medium"
+	mount -t squashfs -o ro "$loop" /run/kd/system || panic "Cannot read the system image"
+	mount -t tmpfs tmpfs /run/kd/rw
+	mkdir -p /run/kd/rw/upper /run/kd/rw/work
+	mount -t overlay -o lowerdir=/run/kd/system,upperdir=/run/kd/rw/upper,workdir=/run/kd/rw/work overlay "$rootmnt" || panic "Cannot start the installer"
+}

@@ -1,0 +1,114 @@
+#!/bin/bash
+# Name, network and time server of this machine.
+#   kd-network               ask and apply to the running system
+#   kd-network ask FILE      only ask, used by the installer
+#   kd-network apply FILE ROOT   write the answers into the system mounted at ROOT
+set -euo pipefail
+
+number() { local a b c d; IFS=. read -r a b c d <<< "$1"; echo $(((a << 24) + (b << 16) + (c << 8) + d)); }
+is_ip() {
+  [[ $1 =~ ^([0-9]{1,3})\.([0-9]{1,3})\.([0-9]{1,3})\.([0-9]{1,3})$ ]] || return 1
+  local o; for o in "${BASH_REMATCH[@]:1}"; do [[ $o =~ ^(0|[1-9][0-9]*)$ ]] && [ "$o" -le 255 ] || return 1; done
+}
+is_name() { [[ $1 =~ ^[A-Za-z0-9]([A-Za-z0-9.-]*[A-Za-z0-9])?$ ]]; }
+all_ips() { local x; for x in $1; do is_ip "$x" || return 1; done; }
+
+# The address must be a usable host address; prints the reason if not.
+bad_address() {
+  local ip=${1%/*} prefix=${1#*/}
+  [[ $1 == */* ]] && is_ip "$ip" && [[ $prefix =~ ^[0-9]{1,2}$ ]] && [ "$prefix" -ge 8 ] && [ "$prefix" -le 30 ] || { echo "Enter it like 10.10.1.20/24"; return; }
+  local host=$(($(number "$ip") & ((1 << (32 - prefix)) - 1)))
+  if [ "$host" = 0 ] || [ "$host" = $(((1 << (32 - prefix)) - 1)) ]; then echo "This is the network or broadcast address of /$prefix"; fi
+}
+same_network() { local s=$((32 - ${1#*/})); [ $(($(number "${1%/*}") >> s)) = $(($(number "$2") >> s)) ]; }
+
+ask() {
+  local name nic nics address gateway dns ntp why answer
+  mapfile -t nics < <(for n in /sys/class/net/*; do [ -e "$n/device" ] && basename "$n"; done)
+  while :; do
+    echo "--- Network ---"
+    while read -rp "Machine name [$(current_name)]: " name; do name=${name:-$(current_name)}; is_name "$name" && break; echo "  Letters, digits, '-' and '.' only"; done
+    nic=
+    if [ ${#nics[@]} -gt 1 ]; then
+      for n in "${nics[@]}"; do echo "  $n  $(cat "/sys/class/net/$n/address")"; done
+      while read -rp "Network card [${nics[0]}]: " nic; do nic=${nic:-${nics[0]}}; [[ " ${nics[*]} " == *" $nic "* ]] && break; echo "  Not in the list"; done
+    fi
+    gateway= dns=
+    while read -rp "Fixed IP address with prefix, e.g. 10.10.1.20/24 (empty = DHCP): " address; do
+      [ -n "$address" ] || break
+      why=$(bad_address "$address"); [ -n "$why" ] || break; echo "  $why"
+    done
+    if [ -n "$address" ]; then
+      while read -rp "Gateway (empty = none): " gateway; do
+        [ -n "$gateway" ] || break
+        if ! is_ip "$gateway"; then echo "  Not an IP address"; elif ! same_network "$address" "$gateway"; then echo "  Not in the same network as $address"
+        elif [ "$gateway" = "${address%/*}" ]; then echo "  This is the address of the machine itself"; else break; fi
+      done
+      while read -rp "DNS servers, separated by spaces (empty = none): " dns; do all_ips "$dns" && break; echo "  IP addresses only"; done
+    fi
+    while read -rp "Internal time server, name or IP (empty = no change): " ntp; do [ -z "$ntp" ] || is_name "$ntp" && break; echo "  Not a valid name"; done
+    echo
+    echo "  Name     $name${nic:+
+  Card     $nic}"
+    echo "  Address  ${address:-DHCP}"
+    [ -z "$address" ] || printf '  Gateway  %s\n  DNS      %s\n' "${gateway:-none}" "${dns:-none}"
+    echo "  Time     ${ntp:-no change}"
+    read -rp "Is this correct? [Y/n] " answer || exit 1
+    case $answer in ''|y|Y|yes) break ;; esac
+    echo
+  done
+  printf 'name=%q\nnic=%q\naddress=%q\ngateway=%q\ndns=%q\nntp=%q\n' "$name" "$nic" "$address" "$gateway" "$dns" "$ntp" > "$1"
+}
+current_name() { if [ -d /run/kd/system ]; then echo it-monitoring; else hostname; fi; }
+
+apply() {
+  local name nic address gateway dns ntp d root=$2
+  . "$1"
+  echo "$name" > "$root/etc/hostname"
+  printf '127.0.0.1 localhost\n127.0.1.1 %s\n::1 localhost ip6-localhost\n' "$name" > "$root/etc/hosts"
+  local file=$root/etc/systemd/network/10-fixed.network
+  if [ -n "$address" ]; then
+    {
+      printf '[Match]\nName=%s\n\n[Network]\nAddress=%s\n' "${nic:-en* eth*}" "$address"
+      if [ -n "$gateway" ]; then echo "Gateway=$gateway"; fi
+      for d in $dns; do echo "DNS=$d"; done
+    } > "$file"
+    chmod 644 "$file"
+  else
+    rm -f "$file"
+  fi
+  if [ -n "$ntp" ]; then
+    mkdir -p "$root/etc/systemd/timesyncd.conf.d"
+    printf '[Time]\nNTP=%s\n' "$ntp" > "$root/etc/systemd/timesyncd.conf.d/local.conf"
+  fi
+  # The self-signed certificate names the machine; a company certificate is left alone.
+  local dir=$root/etc/kuma-dash san="DNS:$name"
+  if [ -n "$address" ]; then san+=",IP:${address%/*}"; fi
+  mkdir -p "$dir"
+  if [ ! -f "$dir/tls.crt" ] || { [ -f "$dir/self-signed" ] && [ "$(sha256sum < "$dir/tls.crt")" = "$(cat "$dir/self-signed")" ]; }; then
+    (umask 077; openssl req -x509 -newkey rsa:3072 -nodes -days 825 -subj "/CN=$name" -addext "subjectAltName=$san" \
+      -keyout "$dir/tls.key" -out "$dir/tls.crt" 2>/dev/null)
+    chmod 644 "$dir/tls.crt"
+    sha256sum < "$dir/tls.crt" > "$dir/self-signed"
+  fi
+}
+
+case ${1:-} in
+  ask) ask "$2" ;;
+  apply) apply "$2" "$3" ;;
+  '')
+    [ "$(id -u)" = 0 ] || { echo "Run: sudo kd-network"; exit 1; }
+    answers=$(mktemp); trap 'rm -f "$answers"' EXIT
+    echo "Now: $(ip -br address show scope global | tr -s ' ')"
+    ask "$answers"
+    apply "$answers" ""
+    hostname "$(cat /etc/hostname)"
+    systemctl reload nginx
+    systemctl restart systemd-timesyncd
+    echo "Applying. A remote connection drops if the address changes."
+    systemctl restart systemd-networkd
+    sleep 5
+    ip -br address show scope global
+    ;;
+  *) echo "Usage: kd-network"; exit 1 ;;
+esac

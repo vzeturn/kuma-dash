@@ -1,0 +1,91 @@
+# Every push: test, build, and really install on Windows and Linux. A v* tag also publishes the packages.
+name: build
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+permissions:
+  contents: write
+jobs:
+  linux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - run: sudo apt-get update -q && sudo apt-get install -yq musl-tools && rustup target add x86_64-unknown-linux-musl
+      - run: cargo test --locked
+      - run: cargo build --release --locked --target x86_64-unknown-linux-musl
+      - name: Package
+        run: |
+          ./package.sh target/x86_64-unknown-linux-musl/release/kuma-dash dist/kuma-dash-linux-x64.tar.gz
+          mkdir dist/pkg && tar xzf dist/kuma-dash-linux-x64.tar.gz -C dist/pkg --strip-components 1
+      - name: Install, upgrade, uninstall
+        run: |
+          bash dist/pkg/install.sh > first.txt 2> errors.txt; ! grep WARNING errors.txt
+          check() { python3 tests/check.py "$(sudo sed -n 's/^DASH_USERS=admin:\([^:]*\):.*/\1/p' /etc/kuma-dash.env)" "$1"; }
+          check add
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8080/api/snapshot)" = 401
+          test "$(sudo stat -c %a /etc/kuma-dash.env)" = 600
+          bash dist/pkg/install.sh | grep 'were kept'
+          check keep
+          UNINSTALL=1 bash dist/pkg/install.sh
+          ! curl -s http://127.0.0.1:8080/
+          ! curl -s http://127.0.0.1:3001/
+          sudo test -f /etc/kuma-dash.env
+          bash dist/pkg/install.sh
+          check keep # history and devices survive a reinstall
+      - name: ISO
+        run: |
+          sudo apt-get install -yq debootstrap squashfs-tools xorriso mtools dosfstools
+          sudo iso/build.sh dist/kuma-dash-linux-x64.tar.gz dist/it-monitoring.iso
+      - name: Publish
+        if: startsWith(github.ref, 'refs/tags/v')
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 || gh release create "$GITHUB_REF_NAME" --verify-tag --generate-notes || true
+          gh release upload "$GITHUB_REF_NAME" dist/kuma-dash-linux-x64.tar.gz* dist/it-monitoring.iso* --clobber
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v5
+      - run: cargo test --locked
+      - name: Build
+        env: { RUSTFLAGS: '-C target-feature=+crt-static' } # no Visual C++ runtime needed
+        run: cargo build --release --locked
+      - name: Package
+        run: |
+          New-Item -ItemType Directory dist/pkg | Out-Null
+          Copy-Item target/release/kuma-dash.exe, install.ps1, README.md, docs, templates dist/pkg -Recurse
+          Compress-Archive dist/pkg/* dist/kuma-dash-windows-x64.zip
+      - name: Install, upgrade, uninstall (Windows PowerShell 5.1)
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          function Check($step) {
+            $conf = Get-Content C:\ProgramData\kuma-dash\kuma-dash.env -Raw
+            python tests/check.py ([regex]::Match($conf, 'DASH_USERS=admin:([^:]+):').Groups[1].Value) $step
+            if ($LASTEXITCODE) { throw "Check failed: $step" }
+          }
+          .\dist\pkg\install.ps1 3> warnings.txt 6> $null
+          if (Get-Content warnings.txt) { throw (Get-Content warnings.txt -Raw) }
+          Check add
+          foreach ($p in Get-CimInstance Win32_Process | Where-Object { $_.ExecutablePath -like 'C:\Program Files\kuma-dash\*' }) {
+            $owner = (Invoke-CimMethod $p -MethodName GetOwner).User
+            if ($owner -ne 'LOCAL SERVICE') { throw "$($p.Name) runs as $owner" }
+          }
+          $before = Get-FileHash C:\ProgramData\kuma-dash\kuma-dash.env
+          .\dist\pkg\install.ps1
+          Check keep
+          if ((Get-FileHash C:\ProgramData\kuma-dash\kuma-dash.env).Hash -ne $before.Hash) { throw 'Settings changed' }
+          $env:UNINSTALL = '1'; .\dist\pkg\install.ps1
+          if (Get-Process kuma-dash -ErrorAction SilentlyContinue) { throw 'Still running' }
+          if (-not (Test-Path C:\ProgramData\kuma-dash\kuma-dash.env)) { throw 'Settings were deleted' }
+          Remove-Item Env:UNINSTALL; .\dist\pkg\install.ps1
+          Check keep # history and devices survive a reinstall
+      - name: Publish
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: bash
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 || gh release create "$GITHUB_REF_NAME" --verify-tag --generate-notes || true
+          gh release upload "$GITHUB_REF_NAME" dist/kuma-dash-windows-x64.zip --clobber

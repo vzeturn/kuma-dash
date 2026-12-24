@@ -1,0 +1,21 @@
+[Unit]
+Description=Uptime Kuma
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+# Reachable from this machine only. CAP_NET_RAW is what ping needs.
+WorkingDirectory=/opt/uptime-kuma
+Environment=NODE_ENV=production HOME=/var/lib/uptime-kuma DATA_DIR=/var/lib/uptime-kuma/ UPTIME_KUMA_DB_TYPE=sqlite UPTIME_KUMA_HOST=127.0.0.1 UPTIME_KUMA_PORT=3001
+ExecStart=/opt/uptime-kuma/node/bin/node server/server.js
+Restart=always
+RestartSec=10
+DynamicUser=yes
+StateDirectory=uptime-kuma
+UMask=0077
+ProtectHome=yes
+AmbientCapabilities=CAP_NET_RAW
+CapabilityBoundingSet=CAP_NET_RAW
+
+[Install]
+WantedBy=multi-user.target
