@@ -82,6 +82,7 @@ jobs:
           Copy-Item target/release/kuma-dash.exe, install.ps1, README.md, docs, templates dist/pkg -Recurse
           cargo metadata --locked --format-version 1 > cargo.json
           cargo run -q --locked --manifest-path ci/Cargo.toml -- notices cargo.json > dist/pkg/THIRD-PARTY-NOTICES.txt
+          Get-Content static/fonts/LICENSE | Add-Content dist/pkg/THIRD-PARTY-NOTICES.txt
           $version = (Select-String -Path Cargo.toml -Pattern '^version = "(.*)"').Matches[0].Groups[1].Value
           Compress-Archive dist/pkg/* "dist/kuma-dash-$version-amd64.zip"
       - name: Install, upgrade, uninstall (Windows PowerShell 5.1)

@@ -96,7 +96,7 @@ fi
 
 root install -m 755 "$src/kuma-dash" "$BIN"
 # The console of a VM made from the ISO names the installed version.
-root sed -i "1s/^kuma-dash .*/kuma-dash $(cat "$src/VERSION")/" /etc/issue 2>/dev/null || true
+root sed -i "1s/^\(kuma-dash .*\|IT Monitoring\)$/kuma-dash $(cat "$src/VERSION")/" /etc/issue 2>/dev/null || true
 root install -m 644 "$src/systemd/kuma-dash.service" "$UNITS/kuma-dash.service"
 if command -v restorecon >/dev/null; then # SELinux labels
   root restorecon -R "$BIN" "$UNITS/kuma-dash.service" "$CONF"

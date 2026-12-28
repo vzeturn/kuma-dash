@@ -15,7 +15,7 @@ Update of an existing VM, data stays: copy `kuma-dash-@VERSION@-amd64.tar.gz` to
 | `kuma-dash-@VERSION@-amd64.cdx.json` | Everything inside the ISO, with version, licence and source |
 
 ## Tested before publishing
-Exactly this ISO, in virtual machines without internet, on BIOS (virtio) and on UEFI with Secure Boot (the virtual disk and network card of VMware, under QEMU): installation, first sign-in at the console and the web page, new password, a monitored device, backup, restore, update, restart. Not tested: ESXi and Hyper-V themselves, real hardware.
+Exactly this ISO, in virtual machines without internet, on BIOS (virtio) and on UEFI with Secure Boot (the virtual disk and network card of VMware, under QEMU): installation, first sign-in at the console and the web page, new password, a monitored device, backup, restore, update, restart. Not tested: ESXi and Hyper-V themselves, real hardware, the update from an older version (this is the first release; the update was run onto the same version), a restore on another VM.
 
 ## Known limits
 - **Updates of Ubuntu do not arrive by themselves**, because the machine has no internet. Name an internal mirror in `/etc/apt/sources.list`, or install a later ISO on a new VM and restore the backup.

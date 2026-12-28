@@ -10,8 +10,8 @@
 3. Attach the ISO and start. An empty single disk is used without a question; any other disk needs `ERASE` typed.
 4. **Network:** enter the machine name, fixed IP with prefix, gateway, DNS and internal time server, then confirm.
    Leave the address empty for DHCP. Reserve the address with the network team first. The rest runs by itself.
-5. **Write down the three passwords** on the last screen, remove the ISO, type `SAVED`. They are different on every machine
-   and nobody can look them up for you.
+5. **Write down the three passwords** on the last screen, remove the ISO, type `SAVED`. They are different on every
+   machine. Without the Linux password nobody gets in; with it, the first two stand in `/etc/kuma-dash.env`.
 6. Open `https://<address>`, sign in as `admin`, change the password under Settings, add devices under Devices & alerts.
 
 After that:
@@ -23,17 +23,23 @@ After that:
   the copies and keep them on another machine.
 
       sudo systemctl stop kuma-dash uptime-kuma
-      sudo tar czf /root/kuma-dash-backup.tgz -C / etc/kuma-dash.env etc/kuma-dash var/lib/private/kuma-dash var/lib/private/uptime-kuma
+      sudo tar czf /root/kuma-dash-$(date +%Y%m%d-%H%M%S).tgz -C / etc/kuma-dash.env etc/kuma-dash var/lib/private/kuma-dash var/lib/private/uptime-kuma
       sudo systemctl start uptime-kuma kuma-dash
+      sudo ls -l /root
 
-- **Restore** that file, on this VM or a new one with the same or a later version. What the VM holds now is replaced:
+- **Restore** such a file, on this VM or a new one with the same or a later version. Put its name in the first line. If the file
+  is missing or damaged, nothing is changed. The present data is not deleted but kept beside it in folders ending in `.before-...`
+  (the way back: stop both services, rename them back). The web passwords are then those of the backup, the Linux password stays:
 
-      sudo tar tzf /root/kuma-dash-backup.tgz > /dev/null
-      sudo systemctl stop kuma-dash uptime-kuma
-      sudo rm -rf /var/lib/private/kuma-dash /var/lib/private/uptime-kuma
-      sudo tar xzf /root/kuma-dash-backup.tgz -C /
-      sudo systemctl start uptime-kuma kuma-dash
+      file=/root/kuma-dash-YYYYMMDD-HHMMSS.tgz
+      now=$(date +%s)
+      sudo tar tzf $file > /dev/null &&
+      sudo systemctl stop kuma-dash uptime-kuma &&
+      sudo mv /var/lib/private/kuma-dash /var/lib/private/kuma-dash.before-$now &&
+      sudo mv /var/lib/private/uptime-kuma /var/lib/private/uptime-kuma.before-$now &&
+      sudo tar xzf $file -C / &&
       sudo systemctl reload nginx
+      sudo systemctl start uptime-kuma kuma-dash
 
 - **Security updates:** there is no internet, so none arrive by themselves. Enter an internal Ubuntu mirror in
   `/etc/apt/sources.list`, or follow the patch process of your organisation.
@@ -41,8 +47,8 @@ After that:
 ## B. Existing Linux server
 Ubuntu 22.04, Debian 11, RHEL 9 or later, x86-64. Copy `kuma-dash-<version>-amd64.tar.gz` and `SHA256SUMS`, then:
 
-    sha256sum -c --ignore-missing SHA256SUMS
-    tar xzf kuma-dash-*-amd64.tar.gz
+    sha256sum -c --ignore-missing SHA256SUMS &&
+    tar xzf kuma-dash-VERSION-amd64.tar.gz &&
     sudo BIND=0.0.0.0:8080 bash kuma-dash/install.sh
 
 This is plain HTTP on port 8080; put your own HTTPS proxy in front, or leave out `BIND=...` to listen locally only.
@@ -51,8 +57,7 @@ This is plain HTTP on port 8080; put your own HTTPS proxy in front, or leave out
 Take a VM snapshot first; restoring it is the way back. Then copy the new package to the server, for example with
 `scp kuma-dash-<version>-amd64.tar.gz itadmin@<address>:`, and there:
 
-    tar xzf kuma-dash-*-amd64.tar.gz
-    sudo bash kuma-dash/install.sh
+    tar xzf kuma-dash-VERSION-amd64.tar.gz && sudo bash kuma-dash/install.sh
 
 Settings, sign-ins and history are kept. Ubuntu itself is not updated by this, see "Security updates".
 

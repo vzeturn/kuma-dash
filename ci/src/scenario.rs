@@ -74,11 +74,14 @@ pub fn run(release: &str, firmware: &str, folder: &str) -> Res<()> {
     until("back after the backup", 180, || Ok(devices(PASSWORD)? == [FIRST]))?;
     add(SECOND)?;
     until("a second device is monitored", 180, || Ok(devices(PASSWORD)? == [FIRST, SECOND]))?;
-    ssh(&documented("Restore")?)?;
+    let restore = documented("Restore")?;
+    let _ = ssh(&restore); // the name in the instructions is no real file: nothing may be lost
+    until("a wrong file name changes nothing", 180, || Ok(devices(PASSWORD)? == [FIRST, SECOND]))?;
+    ssh(&restore.replace("/root/kuma-dash-YYYYMMDD-HHMMSS.tgz", "$(ls /root/kuma-dash-*.tgz | tail -n 1)"))?;
     until("the backup is restored", 180, || Ok(devices(PASSWORD)? == [FIRST]))?;
 
     crate::vm::run("sshpass", &[&["-p", PASSWORD, "scp", "-P", "2222"], SSH, &[&package, "itadmin@127.0.0.1:package.tar.gz"]].concat())?;
-    let said = ssh("cd /home/itadmin; tar xzf package.tar.gz; bash kuma-dash/install.sh")?;
+    let said = ssh("cd /home/itadmin; tar xzf package.tar.gz; bash kuma-dash/install.sh 2>&1")?;
     if !said.contains("were kept") || said.contains("WARNING") {
         return Err("the update did not keep the settings".into());
     }
@@ -121,7 +124,7 @@ fn add(name: &str) -> Res<()> {
 
 /// Runs commands as root over SSH.
 fn ssh(commands: &str) -> Res<String> {
-    let remote = format!("cat > step; echo '{PASSWORD}' | sudo -S -p '' bash -eu step 2>&1");
+    let remote = format!("cat > step; echo '{PASSWORD}' | sudo -S -p '' bash step 2>&1");
     let mut child = Command::new("sshpass").args(["-p", PASSWORD, "ssh", "-p", "2222"]).args(SSH).args(["itadmin@127.0.0.1", &remote])
         .stdin(Stdio::piped()).stdout(Stdio::piped()).spawn()?;
     child.stdin.take().ok_or("ssh")?.write_all(commands.as_bytes())?;

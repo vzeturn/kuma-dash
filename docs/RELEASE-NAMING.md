@@ -17,5 +17,6 @@ One pattern for every appliance (kuma-dash, grc-dashboard, sr-vault and later on
 - ISO volume label, boot menu, console and web page show `<name> <version>` (the label with a hyphen). The suggested host name
   is the name.
 - The version stands in `Cargo.toml` and nowhere else; the build takes it from there and the release stops if the tag differs.
-- A published release is never changed. A repair is a new version.
+- A published release is never changed; GitHub refuses it (immutable releases, protected tags). A repair is a new version, also
+  when the last job of the release, which downloads and installs the published ISO, fails.
 - Folders with data, accounts and services keep the names they were installed with, so that an update never moves data.

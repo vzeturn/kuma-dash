@@ -13,7 +13,7 @@ Dashboard, incident and SLA layer on top of Uptime Kuma. Kuma still does the pin
 3. **First sign-in:** write down the three passwords on the last screen, they are different on every machine. Open
    `https://<address>`, accept the warning about the certificate, sign in as `admin` and change the password under Settings.
 4. **Update an existing VM, data stays:** take a snapshot, copy `kuma-dash-<version>-amd64.tar.gz` to the VM, then
-   `tar xzf kuma-dash-*-amd64.tar.gz && sudo bash kuma-dash/install.sh`
+   `tar xzf kuma-dash-VERSION-amd64.tar.gz && sudo bash kuma-dash/install.sh`
 
 Details, backup and restore: [docs/DEPLOY.md](docs/DEPLOY.md). How files and versions are named:
 [docs/RELEASE-NAMING.md](docs/RELEASE-NAMING.md).
