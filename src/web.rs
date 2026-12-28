@@ -64,9 +64,12 @@ macro_rules! asset {
     };
 }
 
+/// The same words as on the ISO, the boot menu and the console (docs/RELEASE-NAMING.md).
+const PRODUCT: &str = concat!(env!("CARGO_PKG_NAME"), " ", env!("CARGO_PKG_VERSION"));
+
 pub fn router(app: Arc<App>) -> Router {
     Router::new()
-        .route("/", get(|| async { Html(include_str!("../static/index.html")) }))
+        .route("/", get(|| async { Html(include_str!("../static/index.html").replace("{{product}}", PRODUCT)) }))
         .route("/charts.js", asset!("../static/charts.js", "text/javascript; charset=utf-8"))
         .route("/tv.js", asset!("../static/tv.js", "text/javascript; charset=utf-8"))
         .route("/map.js", asset!("../static/map.js", "text/javascript; charset=utf-8"))

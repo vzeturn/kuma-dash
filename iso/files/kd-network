@@ -59,7 +59,7 @@ ask() {
   done
   printf 'name=%q\nnic=%q\naddress=%q\ngateway=%q\ndns=%q\nntp=%q\n' "$name" "$nic" "$address" "$gateway" "$dns" "$ntp" > "$1"
 }
-current_name() { if [ -d /run/kd/system ]; then echo it-monitoring; else hostname; fi; }
+current_name() { if [ -d /run/kd/system ]; then echo kuma-dash; else hostname; fi; }
 
 apply() {
   local name nic address gateway dns ntp d root=$2

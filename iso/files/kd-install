@@ -11,7 +11,7 @@ trap 'stop "unexpected error in line $LINENO"' ERR
 random() { head -c 512 /dev/urandom | base64 | tr -dc 'A-HJ-NP-Za-km-z2-9' | cut -c "1-$1" | head -n 1; } # no look-alikes
 
 clear
-echo "=== IT Monitoring: installation ==="; echo
+echo "=== $(head -n 1 /etc/issue): installation ==="; echo
 medium=$(findmnt -no SOURCE /run/kd/iso)
 disks=()
 while read -r name type ro size; do
@@ -106,5 +106,7 @@ Address:  $([ -n "$address" ] && echo "https://${address%/*}" || echo "from DHCP
 To change the network later: sign in as itadmin and run  sudo kd-network
 
 DONE
-read -rp "Remove the ISO from the machine, then press Enter to restart. "
+# Without these passwords nobody gets in, so Enter alone is not enough.
+answer=
+until [ "$answer" = SAVED ]; do read -rp "Written down? Remove the ISO, then type SAVED to restart: " answer; done
 systemctl reboot --force

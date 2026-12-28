@@ -2,13 +2,24 @@
 
 Dashboard, incident and SLA layer on top of Uptime Kuma. Kuma still does the pinging and alerting.
 
-## Install
-The server needs **no internet**. See [docs/DEPLOY.md](docs/DEPLOY.md).
+## Download and install
+**[Download the latest release](https://github.com/vzeturn/kuma-dash/releases/latest)**: take
+`kuma-dash-<version>-amd64.iso` and `SHA256SUMS`. The server needs **no internet**.
 
-- **New VM:** start it from `it-monitoring.iso`. It installs the operating system, HTTPS web server, Uptime Kuma and the
-  dashboard by itself.
-- **Existing Linux server:** unpack `kuma-dash-linux-x64.tar.gz` and run `sudo bash kuma-dash/install.sh`.
-- With internet and the GitHub CLI, once a release is published:
+1. **Check the file.** Windows: `Get-FileHash kuma-dash-*.iso` must show the value in `SHA256SUMS`.
+   Linux: `sha256sum -c --ignore-missing SHA256SUMS`
+2. **Make a VM:** x86-64, 2 CPU, 2 GB memory, 20 GB disk, BIOS or UEFI. Start it from the ISO and answer the questions about
+   the network. The ISO installs Ubuntu, the HTTPS web server, Uptime Kuma and the dashboard.
+3. **First sign-in:** write down the three passwords on the last screen, they are different on every machine. Open
+   `https://<address>`, accept the warning about the certificate, sign in as `admin` and change the password under Settings.
+4. **Update an existing VM, data stays:** take a snapshot, copy `kuma-dash-<version>-amd64.tar.gz` to the VM, then
+   `tar xzf kuma-dash-*-amd64.tar.gz && sudo bash kuma-dash/install.sh`
+
+Details, backup and restore: [docs/DEPLOY.md](docs/DEPLOY.md). How files and versions are named:
+[docs/RELEASE-NAMING.md](docs/RELEASE-NAMING.md).
+
+- **Existing Linux server:** unpack the `tar.gz` and run `sudo bash kuma-dash/install.sh`.
+- With internet and the GitHub CLI:
 
       bash <(gh api repos/vzeturn/kuma-dash/contents/install.sh -H "Accept: application/vnd.github.raw")
 
@@ -22,7 +33,7 @@ The server needs **no internet**. See [docs/DEPLOY.md](docs/DEPLOY.md).
 Settings: `/etc/kuma-dash.env`. History: `/var/lib/kuma-dash` and `/var/lib/uptime-kuma`.
 Restart after editing settings: `sudo systemctl restart kuma-dash`.
 
-**Windows** (`install.ps1`) downloads Uptime Kuma during the install, so it needs internet. It has not been tested yet.
+**Windows** (`install.ps1`) downloads Uptime Kuma during the install, so it needs internet. Every release is installed, updated and removed once on Windows Server by the build.
 
 ## Devices & alerts
 | | Operator | Admin |

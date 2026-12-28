@@ -98,9 +98,9 @@
         $source = if ($PSScriptRoot) { Join-Path $PSScriptRoot 'kuma-dash.exe' }
         if (-not ($source -and (Test-Path $source))) {
             if (-not (Get-Command gh -ErrorAction SilentlyContinue)) { throw "GitHub CLI (gh) is missing: install it and run 'gh auth login', or use the offline package" }
-            gh release download -R $repo -p 'kuma-dash-windows-x64.zip' -D $tmp
+            gh release download -R $repo -p 'kuma-dash-*-amd64.zip' -D $tmp
             if ($LASTEXITCODE) { throw 'Download failed' }
-            Expand-Archive (Join-Path $tmp 'kuma-dash-windows-x64.zip') $tmp
+            Expand-Archive (Get-Item "$tmp\kuma-dash-*-amd64.zip") $tmp
             $source = Join-Path $tmp 'kuma-dash.exe'
         }
 

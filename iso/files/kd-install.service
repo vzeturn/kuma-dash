@@ -1,5 +1,5 @@
 [Unit]
-Description=IT Monitoring installer
+Description=kuma-dash installer
 After=sysinit.target systemd-udev-settle.service
 Wants=systemd-udev-settle.service
 ConditionPathExists=/run/kd/system
