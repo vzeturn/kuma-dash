@@ -37,6 +37,7 @@ pub fn run(release: &str, firmware: &str, folder: &str) -> Res<()> {
     let (first_admin, first_linux) = (word("Dashboard")?, word("Linux")?);
     vm.picture("installer-finished")?;
     vm.answer("type SAVED", "")?; // Enter alone must not lose the passwords
+    vm.remove_iso()?;
     vm.answer("type SAVED", "SAVED")?;
 
     vm.wait(&format!("https://{ADDRESS}/?tv=1"), 180)?;

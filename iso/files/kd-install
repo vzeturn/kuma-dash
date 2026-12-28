@@ -109,4 +109,5 @@ DONE
 # Without these passwords nobody gets in, so Enter alone is not enough.
 answer=
 until [ "$answer" = SAVED ]; do read -rp "Written down? Remove the ISO, then type SAVED to restart: " answer; done
-systemctl reboot --force
+# The ISO is gone now, so no program can be started; the disk is written and unmounted.
+echo b > /proc/sysrq-trigger
