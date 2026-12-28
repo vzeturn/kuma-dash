@@ -105,11 +105,11 @@ pub fn run(release: &str, firmware: &str, folder: &str) -> Res<()> {
     Ok(())
 }
 
-/// Names of the devices that are up; an error as long as Uptime Kuma is not connected.
+/// Names of the devices that are up; an error as long as Uptime Kuma is not connected ("No devices yet" means it is).
 fn devices(password: &str) -> Res<Vec<String>> {
     let (_, text) = request(&["-u", &format!("admin:{password}"), &format!("{URL}/api/snapshot")], None)?;
     let v: Value = serde_json::from_str(&text)?;
-    if v["error"].as_str().is_some_and(|e| !e.is_empty()) {
+    if v["error"].as_str().is_some_and(|e| !e.is_empty() && e != "No devices yet") {
         return Err(text.into());
     }
     let up = v["devices"].as_array().ok_or("no devices")?.iter().filter(|d| d["status"] == 1);
