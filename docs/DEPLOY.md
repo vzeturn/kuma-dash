@@ -44,7 +44,9 @@ After that:
       sudo systemctl reload nginx
       sudo ls /var/lib/private
 
-- **Undo a restore**, also one that stopped halfway, with the name of that folder in the first line:
+- **Undo a restore**, also one that stopped halfway, with the name of that folder in the first line. If the disk is full, delete
+  the folder `undone-...` and run the last three lines again. After a power cut in the middle, one of the two folders may still be
+  in its old place: the present data is then partly there and partly in `before-...`, move it back by hand:
 
       old=/var/lib/private/before-NUMBER
       now=/var/lib/private/undone-$(date +%s)
