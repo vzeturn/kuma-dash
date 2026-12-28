@@ -1,15 +1,24 @@
 #!/usr/bin/env bash
-# Builds the complete offline package for Linux x86-64: package.sh <kuma-dash program> <output.tar.gz>
-# Needs internet, git, npm and curl. The target machine needs none of them.
+# Builds the complete offline package for Linux x86-64: package.sh <kuma-dash program> <output folder>
+# Needs internet, git, npm, curl and cargo. The target machine needs none of them.
 set -euo pipefail
 KUMA_VERSION=2.5.13
 NODE_VERSION=22.24.0
-program=$(realpath "$1"); out=$(realpath -m "$2"); here=$(cd "$(dirname "$0")" && pwd)
+program=$(realpath "$1"); here=$(cd "$(dirname "$0")" && pwd)
+version=$(sed -n 's/^version = "\(.*\)"/\1/p' "$here/Cargo.toml" | head -n 1)
+mkdir -p "$2"; dist=$(realpath "$2"); out=$dist/kuma-dash-$version-amd64.tar.gz
 work=$(mktemp -d); trap 'rm -rf "$work"' EXIT
 pkg=$work/kuma-dash; mkdir -p "$pkg"
 
 cp "$program" "$pkg/kuma-dash"
 cp -r "$here"/{install.sh,README.md,docs,templates,systemd} "$pkg/"
+echo "$version" > "$pkg/VERSION"
+(cd "$here" && cargo metadata --locked --format-version 1) > "$dist/cargo.json"
+cargo build -q --locked --manifest-path "$here/ci/Cargo.toml"
+{
+  "$here/ci/target/debug/appliance-ci" notices "$dist/cargo.json"
+  printf '\n\nFonts in the web page:\n\n'; cat "$here/static/fonts/LICENSE"
+} > "$pkg/THIRD-PARTY-NOTICES.txt"
 
 git -c advice.detachedHead=false clone -q --depth 1 -b "$KUMA_VERSION" https://github.com/louislam/uptime-kuma "$pkg/uptime-kuma"
 cd "$pkg/uptime-kuma"
@@ -26,6 +35,5 @@ echo "$KUMA_VERSION" > "$pkg/uptime-kuma/VERSION"
 
 cd "$pkg"
 find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS
-mkdir -p "$(dirname "$out")"
 tar --owner=0 --group=0 -czf "$out" -C "$work" kuma-dash
-(cd "$(dirname "$out")" && sha256sum "$(basename "$out")" | tee "$(basename "$out").sha256")
+ls -l "$out"

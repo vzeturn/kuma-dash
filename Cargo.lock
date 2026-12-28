@@ -518,7 +518,7 @@ dependencies = [
 
 [[package]]
 name = "kuma-dash"
-version = "0.5.0"
+version = "1.2612.0"
 dependencies = [
  "anyhow",
  "axum",
