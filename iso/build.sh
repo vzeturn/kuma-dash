@@ -85,7 +85,7 @@ mcopy -i "$efi" "$fs/usr/lib/shim/mmx64.efi" ::EFI/BOOT/mmx64.efi
 # Nothing that must be unique per machine may be in the image.
 in_fs apt-get clean
 find "$fs/var/lib/apt/lists" "$fs/var/log" -type f -delete
-rm -f "$fs"/etc/ssh/ssh_host_* "$fs/usr/sbin/policy-rc.d" "$fs/var/lib/dbus/machine-id" "$fs/var/lib/systemd/random-seed"
+rm -f "$fs"/etc/ssh/ssh_host_* "$fs/usr/sbin/policy-rc.d" "$fs/var/lib/dbus/machine-id" "$fs/var/lib/systemd/random-seed" "$fs"/etc/.resolv.conf.*
 : > "$fs/etc/machine-id"
 printf '# This machine has no internet. Point this at an internal Ubuntu mirror to get updates.\n# deb http://mirror.example/ubuntu noble main universe\n' > "$fs/etc/apt/sources.list"
 ln -sf ../run/systemd/resolve/stub-resolv.conf "$fs/etc/resolv.conf"
