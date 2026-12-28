@@ -64,7 +64,7 @@ echo "$name" > "$fs/etc/hostname"
 printf '127.0.0.1 localhost\n127.0.1.1 %s\n::1 localhost ip6-localhost\n' "$name" > "$fs/etc/hosts"
 
 # Without these the installer finds no disk or network on that hypervisor.
-for driver in vmxnet3 vmw_pvscsi mptspi e1000 e1000e hv_netvsc hv_storvsc virtio_net virtio_blk virtio_scsi ahci; do
+for driver in vmxnet3 vmw_pvscsi mptspi e1000 e1000e hv_netvsc hv_storvsc virtio_net virtio_blk virtio_scsi ahci nvme; do
   in_fs modinfo -k "$(ls "$fs/lib/modules")" "$driver" > /dev/null || { echo "Driver $driver is missing in the image" >&2; exit 1; }
 done
 
