@@ -79,18 +79,20 @@ pub fn run(release: &str, firmware: &str, folder: &str) -> Res<()> {
     until("a wrong file name changes nothing", 180, || Ok(devices(PASSWORD)? == [FIRST, SECOND]))?;
     ssh(&restore.replace("/root/kuma-dash-YYYYMMDD-HHMMSS.tgz", "$(ls /root/kuma-dash-*.tgz | tail -n 1)"))?;
     until("the backup is restored", 180, || Ok(devices(PASSWORD)? == [FIRST]))?;
+    ssh(&documented("Undo")?.replace("before-NUMBER", "$(ls /var/lib/private | grep before- | tail -n 1)"))?;
+    until("the restore is undone", 180, || Ok(devices(PASSWORD)? == [FIRST, SECOND]))?;
 
     crate::vm::run("sshpass", &[&["-p", PASSWORD, "scp", "-P", "2222"], SSH, &[&package, "itadmin@127.0.0.1:package.tar.gz"]].concat())?;
     let said = ssh("cd /home/itadmin; tar xzf package.tar.gz; bash kuma-dash/install.sh 2>&1")?;
     if !said.contains("were kept") || said.contains("WARNING") {
         return Err("the update did not keep the settings".into());
     }
-    until("the update kept devices and passwords", 180, || Ok(devices(PASSWORD)? == [FIRST]))?;
+    until("the update kept devices and passwords", 180, || Ok(devices(PASSWORD)? == [FIRST, SECOND]))?;
 
     let started = ssh("uptime -s")?;
     let _ = ssh("systemctl reboot"); // the connection may end first
     until("the machine has restarted", 180, || Ok(ssh("uptime -s")? != started))?;
-    until("everything is there after the restart", 300, || Ok(devices(PASSWORD)? == [FIRST]))?;
+    until("everything is there after the restart", 300, || Ok(devices(PASSWORD)? == [FIRST, SECOND]))?;
     vm.wait("login:", 60)?;
     vm.picture("after-restart")?;
     let web = Browser::start(folder)?;

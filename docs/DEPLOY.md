@@ -22,24 +22,40 @@ After that:
 - **Backup:** back up the whole VM, or save only settings and history to one file. Both hold readable credentials: protect
   the copies and keep them on another machine.
 
+      file=/root/kuma-dash-$(date +%Y%m%d-%H%M%S).tgz
       sudo systemctl stop kuma-dash uptime-kuma
-      sudo tar czf /root/kuma-dash-$(date +%Y%m%d-%H%M%S).tgz -C / etc/kuma-dash.env etc/kuma-dash var/lib/private/kuma-dash var/lib/private/uptime-kuma
+      sudo tar czf $file -C / etc/kuma-dash.env etc/kuma-dash var/lib/private/kuma-dash var/lib/private/uptime-kuma
       sudo systemctl start uptime-kuma kuma-dash
-      sudo ls -l /root
+      sudo tar tzf $file > /dev/null && sudo ls -l $file
 
 - **Restore** such a file, on this VM or a new one with the same or a later version. Put its name in the first line. If the file
-  is missing or damaged, nothing is changed. The present data is not deleted but kept beside it in folders ending in `.before-...`
-  (the way back: stop both services, rename them back). The web passwords are then those of the backup, the Linux password stays:
+  is missing, damaged or something else, nothing is changed. The web passwords are then those of the backup, the Linux password
+  stays. The present data is not deleted but kept in a folder `before-...`, whose name the last line shows:
 
       file=/root/kuma-dash-YYYYMMDD-HHMMSS.tgz
-      now=$(date +%s)
-      sudo tar tzf $file > /dev/null &&
+      old=/var/lib/private/before-$(date +%s)
+      sudo tar tzf $file etc/kuma-dash.env etc/kuma-dash var/lib/private/kuma-dash var/lib/private/uptime-kuma > /dev/null &&
+      sudo mkdir -m 700 $old $old/etc &&
+      sudo cp -a /etc/kuma-dash.env /etc/kuma-dash $old/etc/ &&
       sudo systemctl stop kuma-dash uptime-kuma &&
-      sudo mv /var/lib/private/kuma-dash /var/lib/private/kuma-dash.before-$now &&
-      sudo mv /var/lib/private/uptime-kuma /var/lib/private/uptime-kuma.before-$now &&
+      sudo mv /var/lib/private/kuma-dash /var/lib/private/uptime-kuma $old/ &&
       sudo tar xzf $file -C / &&
+      sudo systemctl start uptime-kuma kuma-dash &&
       sudo systemctl reload nginx
-      sudo systemctl start uptime-kuma kuma-dash
+      sudo ls /var/lib/private
+
+- **Undo a restore**, also one that stopped halfway, with the name of that folder in the first line:
+
+      old=/var/lib/private/before-NUMBER
+      now=/var/lib/private/undone-$(date +%s)
+      sudo test -d $old/kuma-dash -a -d $old/uptime-kuma &&
+      sudo systemctl stop kuma-dash uptime-kuma &&
+      sudo mkdir -p $now /var/lib/private/kuma-dash /var/lib/private/uptime-kuma &&
+      sudo mv /var/lib/private/kuma-dash /var/lib/private/uptime-kuma $now/ &&
+      sudo mv $old/kuma-dash $old/uptime-kuma /var/lib/private/ &&
+      sudo cp -a $old/etc/kuma-dash.env $old/etc/kuma-dash /etc/ &&
+      sudo systemctl start uptime-kuma kuma-dash &&
+      sudo systemctl reload nginx
 
 - **Security updates:** there is no internet, so none arrive by themselves. Enter an internal Ubuntu mirror in
   `/etc/apt/sources.list`, or follow the patch process of your organisation.
