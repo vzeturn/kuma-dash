@@ -1,3 +1,3 @@
 ﻿device_name,building,zone,location,type,severity,ip,owner,note
-B1-OF-F2-AP-01,B1,OF,F2,AP,P3,,Local IT,Example - delete before use
-B2-SF-LINE03-PRN-01,B2,SF,LINE03,PRN,P2,,Local IT,Example - label printer
+B1-OF-F2-AP-01,B1,OF,F2,AP,P3,,IT team,Example - delete before use
+B2-SF-LINE03-PRN-01,B2,SF,LINE03,PRN,P2,,IT team,Example - label printer

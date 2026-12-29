@@ -1,4 +1,4 @@
-# Infrastructure Monitoring Standard (Local IT)
+# Infrastructure Monitoring Standard (IT team on site)
 
 This is a template: adapt it before use.
 Where your organisation already defines naming, severity or SLA rules, those apply.
@@ -27,13 +27,13 @@ P1 15 min / 4 h · P2 30 min / 8 h · P3 4 h / 24 h · P4 8 h / 72 h
 
 ## 4. Incident process
 1. Kuma reports Down; the dashboard opens an incident.
-2. Local IT selects Handle within the response target and records an owner.
+2. The team on site selects Handle within the response target and records an owner.
 3. P1, P2: raise an ITSM ticket at once and record its number. P3, P4: raise one if it does not recover.
-4. Follow the runbook. Escalate to central IT if the cause is unclear at 50% of the resolution target.
+4. Follow the runbook. Escalate to the second level if the cause is unclear at 50% of the resolution target.
 5. P1, P2: write an incident report within 3 working days.
 
 ## 5. RACI
-| Activity | Local IT | Central IT |
+| Activity | Team on site | Second level |
 |---|---|---|
 | Add or change monitors, naming | R, A | I |
 | First-line handling of local devices | R, A | C |
@@ -45,7 +45,7 @@ Monitoring production equipment (PLC, CNC, HMI) needs separate approval from the
 ICMP approval for IT devices does not automatically cover the OT network.
 
 ## 7. Review cycle
-Weekly: open incidents and flapping devices. Monthly: report to central IT.
+Weekly: open incidents and flapping devices. Monthly: report to the second level.
 Quarterly: review inventory, access, severity and SLA targets.
 
 ## KPI definitions

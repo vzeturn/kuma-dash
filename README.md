@@ -2,6 +2,9 @@
 
 Dashboard, incident and SLA layer on top of Uptime Kuma. Kuma still does the pinging and alerting.
 
+> New work goes into [SR Ops Center](https://github.com/vzeturn/sr-ops-center): devices, incidents and risks in one program for
+> Windows Server, with its own checks and alerts. It can take over the data of this dashboard.
+
 ## Download and install
 **[Download the latest release](https://github.com/vzeturn/kuma-dash/releases/latest)**: take
 `kuma-dash-<version>-amd64.iso` and `SHA256SUMS`. The server needs **no internet**.
