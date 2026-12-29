@@ -2,7 +2,7 @@
 
 Hi [name],
 
-Local IT would like to shorten detection time for device outages at [site] (office and shopfloor, several buildings).
+The IT team would like to shorten detection time for device outages at [site] (office and shopfloor, several buildings).
 
 - **Scope:** [number] IT devices, ICMP only, from [server name], every [interval].
 - **Tools:** Uptime Kuma plus a read-only dashboard. No agents, no device credentials.

@@ -12,5 +12,5 @@
 
 ## 5 weakest devices / locations
 ## P1 and P2 incidents
-## Support needed from central IT
+## Support needed from the second level
 ## Plan for next month
