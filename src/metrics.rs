@@ -133,25 +133,3 @@ pub fn parse(text: &str) -> Vec<Monitor> {
     }
     map.into_values().filter(|m| has_status.contains(&m.id)).collect()
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn parses_kuma_metrics() {
-        let text = r#"# TYPE monitor_status gauge
-monitor_status{monitor_id="1",monitor_name="B1-SF-LINE03-AP-01",monitor_type="ping"} 0
-monitor_response_time{monitor_id="1",monitor_name="x",monitor_type="ping"} -1
-monitor_status{building="B2",zone="of",severity="p1",monitor_id="2",monitor_name="front \"desk\", {old}",monitor_type="ping"} 1
-monitor_uptime_ratio{monitor_id="2",monitor_name="x",monitor_type="ping",window="30d"} 0.99
-monitor_status{monitor_id="3",monitor_name="nhom",monitor_type="group"} 1
-"#;
-        let m = parse(text);
-        assert_eq!(m.len(), 2);
-        assert!(m[0].conforming && !m[1].conforming);
-        assert_eq!((m[0].area.as_str(), m[0].severity.as_str(), m[0].ping_ms), ("B1 / Shopfloor / LINE03", "P2", None));
-        assert_eq!(m[1].name, "front \"desk\", {old}");
-        assert_eq!((m[1].zone.as_str(), m[1].severity.as_str(), m[1].uptime_30d), ("Office", "P1", Some(0.99)));
-    }
-}

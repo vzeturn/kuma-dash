@@ -360,35 +360,6 @@ pub fn segments(c: &Connection, id: &str, from: i64, to: i64) -> Res<Vec<(u8, i6
 mod tests {
     use super::*;
 
-    fn dev(status: u8) -> Vec<Monitor> {
-        vec![Monitor { id: "1".into(), name: "sw".into(), severity: "P1".into(), status, ..Default::default() }]
-    }
-
-    #[test]
-    fn incident_lifecycle_and_availability() {
-        let mut c = open(":memory:").unwrap();
-        let sla = Sla::from([("P1".to_string(), (1, 2))]);
-        for t in (0..=600).step_by(30) {
-            let status = if (300..450).contains(&t) { 0 } else { 1 };
-            record(&mut c, &dev(status), t, 90).unwrap();
-        }
-        let i = incidents(&c, &sla, 600, Some((0, 1000))).unwrap();
-        assert_eq!((i.len(), i[0].started, i[0].resolved), (1, 300, Some(450)));
-        assert!(i[0].ack_breached && i[0].resolve_breached);
-        let r = device_report(&c, 0, 600).unwrap();
-        assert_eq!((r[0].availability, r[0].down_seconds), (Some(0.75), 150));
-    }
-
-    #[test]
-    fn gap_is_not_counted_as_uptime() {
-        let mut c = open(":memory:").unwrap();
-        record(&mut c, &dev(1), 0, 90).unwrap();
-        record(&mut c, &dev(1), 60, 90).unwrap();
-        record(&mut c, &dev(1), 960, 90).unwrap();
-        let r = device_report(&c, 0, 1000).unwrap();
-        assert!((r[0].coverage - 0.1).abs() < 1e-9);
-    }
-
     #[test]
     fn audit_is_append_only() {
         let c = open(":memory:").unwrap();

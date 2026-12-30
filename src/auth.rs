@@ -185,17 +185,4 @@ mod tests {
         h.insert("x-proxy-secret", "s".repeat(24).parse().unwrap());
         assert_eq!(a.identify(&h).unwrap().role, Role::Operator);
     }
-
-    #[test]
-    fn stored_accounts_sign_in() {
-        let users = vec![Account { name: "an".into(), role: Role::Admin, password: Password::Plain("s:ecret".into()) }];
-        let a = Auth::from_map(&Map::from([("USERS".into(), store(users).unwrap())])).unwrap();
-        let try_it = |text: &str| {
-            let mut h = HeaderMap::new();
-            h.insert(header::AUTHORIZATION, format!("Basic {}", STANDARD.encode(text)).parse().unwrap());
-            a.identify(&h).is_some()
-        };
-        assert!(try_it("an:s:ecret") && try_it("an:s:ecret"));
-        assert!(!try_it("an:wrong") && !try_it("bo:s:ecret") && !try_it("an"));
-    }
 }

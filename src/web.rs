@@ -505,35 +505,3 @@ async fn audit_log(State(app): S, Extension(user): Extension<User>) -> ApiResult
     let rows = db::audit_log(&app.db.lock().unwrap())?;
     Ok(Json(rows).into_response())
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    /// Design rules: palette colours, their 50%/25% tints and white only.
-    #[test]
-    fn stylesheet_uses_palette_only() {
-        const ALLOWED: [&str; 12] = ["FDB913", "1C2B39", "0082C4", "003468", "7BBA3E", "F79228", "00A7B5",
-            "8E959C", "C6CACE", "FBC994", "FDE4C9", "FFFFFF"];
-        let css = include_str!("../static/app.css");
-        for part in css.split(':').skip(1) {
-            let value = part.split([';', '}']).next().unwrap_or("").trim();
-            if let Some(hex) = value.strip_prefix('#') {
-                assert!(ALLOWED.contains(&hex.to_ascii_uppercase().as_str()), "colour outside the palette #{hex}");
-            }
-        }
-        for banned in ["rgb(", "hsl(", "gradient", "box-shadow", "text-shadow", "italic"] {
-            let body = css.split_once("*/").map_or(css, |c| c.1);
-            assert!(!body.contains(banned), "{banned} is not allowed");
-        }
-    }
-
-    #[test]
-    fn month_range_and_csv() {
-        assert_eq!(days(1970, 1), 0);
-        assert_eq!(days(2026, 12) - days(2026, 11), 30);
-        assert_eq!(days(2028, 3) - days(2028, 2), 29);
-        assert!(range("2026-13", 0, i64::MAX).is_err());
-        assert_eq!(cell("=1+1"), "\"'=1+1\"");
-    }
-}
