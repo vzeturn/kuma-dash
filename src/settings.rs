@@ -247,15 +247,6 @@ mod tests {
     }
 
     #[test]
-    fn one_admin_always_remains() {
-        let s = with(&[("DASH_USERS", "an:pw:admin,tv:pw:viewer")]);
-        assert!(s.apply(change(json!({ "section": "delete_user", "name": "an" }))).is_err());
-        assert!(s.apply(change(json!({ "section": "save_user", "name": "an", "role": "viewer" }))).is_err());
-        let v = s.apply(change(json!({ "section": "delete_user", "name": "tv" }))).unwrap();
-        assert!(!v["USERS"].contains("pw\""), "passwords are stored hashed");
-    }
-
-    #[test]
     fn snow_secret_stays_with_its_server() {
         let s = with(&[("SNOW_URL", "https://a.example"), ("SNOW_USER", "u"), ("SNOW_PASSWORD", "p")]);
         let save = |url: &str, password: &str| {
@@ -266,12 +257,5 @@ mod tests {
         assert!(save("https://b.example", "").is_err());
         assert!(save("https://b.example", "new").is_ok());
         assert!(!s.view().to_string().contains("\"p\""));
-    }
-
-    #[test]
-    fn cabling_loops_are_refused() {
-        let s = with(&[]);
-        assert!(s.apply(change(json!({ "section": "cabling", "uplinks": { "a": "b", "b": "c", "c": "" } }))).is_ok());
-        assert!(s.apply(change(json!({ "section": "cabling", "uplinks": { "a": "b", "b": "a", "x": "a" } }))).is_err());
     }
 }

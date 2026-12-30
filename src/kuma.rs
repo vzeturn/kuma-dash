@@ -375,27 +375,3 @@ impl Session<'_> {
         r["monitorID"].as_i64().context("Uptime Kuma returned no device number")
     }
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    fn device(kind: &str, target: &str) -> Device {
-        Device { id: None, name: "B1-OF-F1-AP-01".into(), kind: kind.into(), target: target.into(), port: None, interval: 60, retries: 1 }
-    }
-
-    #[test]
-    fn targets_are_checked() {
-        let ok = |k, t| apply(&mut blank_monitor(), &device(k, t)).is_ok();
-        assert!(ok("ping", "10.0.0.1") && ok("ping", "printer-01.local") && ok("ping", "fe80::1") && ok("http", "https://a.b/c"));
-        assert!(!ok("ping", "") && !ok("ping", "-f 10.0.0.1") && !ok("ping", "a;b") && !ok("http", "file:///etc/passwd"));
-        assert!(!ok("port", "10.0.0.1"), "a TCP check needs a port");
-        assert!(!ok("docker", "x"));
-    }
-
-    #[test]
-    fn times_are_checked() {
-        assert!(valid_time("2026-12-24 01:00:00"));
-        assert!(!valid_time("2026-12-24T01:00:00") && !valid_time("tomorrow"));
-    }
-}

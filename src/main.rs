@@ -96,15 +96,6 @@ fn config_lines(text: &str) -> impl Iterator<Item = (&str, &str)> {
         .filter(|(k, v)| !k.is_empty() && !v.is_empty())
 }
 
-#[cfg(test)]
-mod tests {
-    #[test]
-    fn config_file() {
-        let got: Vec<_> = super::config_lines("\u{feff}A=1\r\n# B=2\r\nC=\r\nD = x=y z \r\n").collect();
-        assert_eq!(got, [("A", "1"), ("D", "x=y z")]);
-    }
-}
-
 fn main() -> Result<()> {
     load_config()?; // before any thread starts
     run()

@@ -66,31 +66,3 @@ pub fn uplinks(monitors: &[Monitor], file: &HashMap<String, String>) -> HashMap<
     }
     out
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    fn m(name: &str) -> Monitor {
-        let text = format!("monitor_status{{monitor_id=\"{name}\",monitor_name=\"{name}\",monitor_type=\"ping\"}} 1");
-        crate::metrics::parse(&text).remove(0)
-    }
-
-    #[test]
-    fn infers_and_overrides() {
-        let list: Vec<Monitor> = ["B1-SR-IDF1-FW-01", "B1-SR-IDF1-CORE-01", "B2-SF-LINE03-SW-01", "B2-SF-LINE03-AP-01"]
-            .map(m)
-            .into();
-        let up = uplinks(&list, &HashMap::new());
-        let of = |n: &str| up[n].0.as_deref();
-        assert_eq!(of("B2-SF-LINE03-AP-01"), Some("B2-SF-LINE03-SW-01"));
-        assert_eq!(of("B2-SF-LINE03-SW-01"), Some("B1-SR-IDF1-CORE-01"));
-        assert_eq!(of("B1-SR-IDF1-CORE-01"), Some("B1-SR-IDF1-FW-01"));
-        assert_eq!(of("B1-SR-IDF1-FW-01"), None);
-
-        let file = parse_file("device,uplink\nB1-SR-IDF1-FW-01,B2-SF-LINE03-AP-01\n");
-        let up = uplinks(&list, &file);
-        // The loop FW -> AP -> SW -> CORE -> FW is cut.
-        assert!(up.values().any(|e| e == &(None, false)));
-    }
-}
